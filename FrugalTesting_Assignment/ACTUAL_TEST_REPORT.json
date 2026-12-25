@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-12-24T15:41:13+05:30",
+  "environment": "Windows, Python 3.14.2 virtual environment, Chromium Playwright",
+  "summary": {
+    "q1_passed": 17,
+    "q1_failed": 0,
+    "q1_skipped": 0,
+    "q1_errors": 0,
+    "python_fastapi_testclient_passed": 14,
+    "python_fastapi_testclient_failed": 0,
+    "python_fastapi_live_http_passed": 14,
+    "python_fastapi_live_http_failed": 0,
+    "express_live_http_passed": 6,
+    "express_live_http_failed": 0,
+    "q3_passed": 9,
+    "q3_failed": 0,
+    "q3_skipped": 0,
+    "q3_errors": 0,
+    "react_build": "PASS",
+    "typescript_check": "PASS",
+    "react_workbench_startup_port_3100": "PASS"
+  },
+  "q1_canvas_automation": {
+    "status": "PASS",
+    "test_count": 17,
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "root_causes_fixed": [
+      "RAF test interaction timing was contaminated by Playwright round trips.",
+      "WebSocket test depended on an externally started server."
+    ],
+    "fixes": [
+      "Activation, hover, drag, and release occur across browser requestAnimationFrame boundaries.",
+      "The pytest fixture starts and stops the Q1 server when port 8765 is unavailable.",
+      "Live masked WebSocket frames cover fractional, scientific, NaN, infinite, boolean, out-of-range, malformed JSON, valid-update, and state-preservation behavior.",
+      "Fixed the static startup probe by removing the fixed time.sleep delay."
+    ],
+    "remaining_limitation": "Binary frames, fragmented frames, oversized frames, and WebSocket protocol control edge cases are not covered. Windows UI Automation and OS-level screen-reader validation are outside Playwright Python."
+  },
+  "q2_api_replay_testing": {
+    "status": "PASS",
+    "test_count": 20,
+    "python_fastapi_test_count": 14,
+    "python_fastapi_testclient_passed": 14,
+    "python_fastapi_live_http_passed": 14,
+    "express_live_http_test_count": 6,
+    "express_live_http_passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "root_cause_fixed": "Added executable key-reordering, method, path, incorrect-secret, duplicate-ID, and live Express replay concurrency coverage.",
+    "remaining_limitation": "Python/SQLite and the Express implementation are single-process/single-node implementations. Distributed nonce coordination is not implemented. The suite does not claim coverage for every possible tampering encoding or distributed race."
+  },
+  "q3_shadow_dom": {
+    "status": "PASS",
+    "test_count": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "root_causes_fixed": [],
+    "fixes": [
+      "Added Chromium CDP verification for the closed vault region and button metadata.",
+      "Added a host/DOM boundary test proving ordinary page locators cannot reach the closed root."
+    ],
+    "remaining_limitation": "Closed-shadow interaction via Playwright role locators is not supported. OS UIA, NSAccessibility and AT-SPI verification remain not run."
+  },
+  "node_workbench": {
+    "status": "PASS",
+    "root_cause_fixed": "package.json esbuild 0.25 peer range conflicted with Vite 8; esbuild is aligned to 0.28.",
+    "npm_install": "PASS",
+    "vite_build": "PASS",
+    "typescript_check": "PASS",
+    "startup_port_3100": "PASS",
+    "api_q1_state": "PASS"
+  },
+  "not_run": [
+    "Windows UI Automation / NSAccessibility / AT-SPI OS-level accessibility-tree inspection."
+  ]
+}

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Q3: Nested Shadow DOM &amp; Accessibility Tree Demo</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        margin: 0;
+        padding: 32px;
+        line-height: 1.5;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0 0 8px;
+      }
+      p.lead {
+        color: #475569;
+        margin: 0 0 24px;
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nested Shadow DOM &amp; Accessibility Tree Lab</h1>
+      <p class="lead">
+        Demonstrates nested custom elements with open Shadow DOM, a closed Shadow DOM boundary,
+        CSS class names that rotate every 1.2 seconds, and semantic ARIA controls.
+      </p>
+      <app-shell></app-shell>
+    </main>
+
+    <script>
+      /**
+       * Helper that generates a random CSS class name so brittle CSS selectors fail.
+       */
+      function randomClassToken(prefix) {
+        return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+      }
+
+      /**
+       * Level 3 (innermost): <action-controls> (OPEN Shadow DOM)
+       * Exposes semantic ARIA buttons whose class names mutate continuously.
+       */
+      class ActionControls extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" });
+          this.approved = false;
+          this.rotationTimer = null;
+        }
+
+        connectedCallback() {
+          this.shadowRoot.innerHTML = `
+            <style>
+              :host { display: block; margin-top: 16px; }
+              .wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+              button {
+                font: inherit;
+                font-size: 0.875rem;
+                font-weight: 600;
+                padding: 8px 16px;
+                border-radius: 6px;
+                border: 1px solid #0f172a;
+                background: #0f172a;
+                color: #ffffff;
+                cursor: pointer;
+              }
+              button[data-variant="secondary"] {
+                background: #ffffff;
+                color: #0f172a;
+                border-color: #cbd5e1;
+              }
+              button[aria-pressed="true"] {
+                background: #166534;
+                border-color: #166534;
+                color: #ffffff;
+              }
+              .status {
+                font-size: 0.85rem;
+                color: #334155;
+                margin-top: 10px;
+              }
+            </style>
+            <div role="group" aria-label="Deployment actions" class="wrap">
+              <button type="button" id="approve-btn" aria-pressed="false">Approve Release</button>
+              <button type="button" id="verify-btn" data-variant="secondary">Verify Checksum</button>
+              <button type="button" id="reset-btn" data-variant="secondary">Reset State</button>
+            </div>
+            <div role="status" aria-live="polite" class="status" id="status-text">
+              Status: Awaiting review
+            </div>
+          `;
+
+          const approveBtn = this.shadowRoot.getElementById("approve-btn");
+          const verifyBtn = this.shadowRoot.getElementById("verify-btn");
+          const resetBtn = this.shadowRoot.getElementById("reset-btn");
+          const statusEl = this.shadowRoot.getElementById("status-text");
+
+          const rotateClasses = () => {
+            approveBtn.className = randomClassToken("dyn_btn");
+            verifyBtn.className = randomClassToken("dyn_sec");
+            resetBtn.className = randomClassToken("dyn_rst");
+          };
+          rotateClasses();
+          this.rotationTimer = window.setInterval(rotateClasses, 1200);
+
+          approveBtn.addEventListener("click", () => {
+            this.approved = !this.approved;
+            approveBtn.setAttribute("aria-pressed", String(this.approved));
+            statusEl.textContent = this.approved
+              ? "Status: Release approved"
+              : "Status: Awaiting review";
+            this.dispatchEvent(
+              new CustomEvent("release-status-change", {
+                detail: { approved: this.approved },
+                bubbles: true,
+                composed: true,
+              })
+            );
+          });
+
+          verifyBtn.addEventListener("click", () => {
+            statusEl.textContent = "Status: Checksum verified (SHA-256 matched)";
+          });
+
+          resetBtn.addEventListener("click", () => {
+            this.approved = false;
+            approveBtn.setAttribute("aria-pressed", "false");
+            statusEl.textContent = "Status: Awaiting review";
+          });
+        }
+
+        disconnectedCallback() {
+          if (this.rotationTimer !== null) {
+            window.clearInterval(this.rotationTimer);
+          }
+        }
+      }
+
+      /**
+       * Closed Shadow DOM boundary: <sealed-vault>
+       * element.shadowRoot ALWAYS returns null to page JavaScript.
+       */
+      class SealedVault extends HTMLElement {
+        constructor() {
+          super();
+          // Intentionally CLOSED shadow root — cannot be accessed via el.shadowRoot.
+          const closedRoot = this.attachShadow({ mode: "closed" });
+          closedRoot.innerHTML = `
+            <style>
+              :host { display: block; margin-top: 16px; }
+              .vault {
+                border: 1px solid #cbd5e1;
+                background: #f1f5f9;
+                border-radius: 8px;
+                padding: 14px 16px;
+              }
+              .title {
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f172a;
+                margin: 0 0 6px;
+              }
+              p {
+                font-size: 0.82rem;
+                color: #475569;
+                margin: 0 0 10px;
+              }
+              button {
+                font: inherit;
+                font-size: 0.82rem;
+                font-weight: 600;
+                padding: 6px 12px;
+                border-radius: 6px;
+                border: 1px solid #475569;
+                background: #ffffff;
+                color: #0f172a;
+                cursor: pointer;
+              }
+            </style>
+            <section class="vault" role="region" aria-label="Sealed vault boundary">
+              <div class="title">Closed Shadow Root Component</div>
+              <p>Ordinary page JS reads <code>document.querySelector('sealed-vault').shadowRoot === null</code>.</p>
+              <button type="button" id="vault-btn" aria-label="Reveal vault notice">Inspect Vault Status</button>
+              <div id="vault-out" role="status" aria-live="polite" style="margin-top:8px;font-size:0.8rem;color:#334155;"></div>
+            </section>
+          `;
+
+          const btn = closedRoot.getElementById("vault-btn");
+          const out = closedRoot.getElementById("vault-out");
+          btn.addEventListener("click", () => {
+            out.textContent = "Internal closed state updated (accessible only via browser engine/a11y tree, not page JS).";
+          });
+        }
+      }
+
+      /**
+       * Level 2: <security-panel> (OPEN Shadow DOM)
+       * Wraps <action-controls> and <sealed-vault>, with an ARIA disclosure toggle.
+       */
+      class SecurityPanel extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" });
+          this.expanded = true;
+        }
+
+        connectedCallback() {
+          this.shadowRoot.innerHTML = `
+            <style>
+              :host { display: block; }
+              .card {
+                border: 1px solid #e2e8f0;
+                background: #ffffff;
+                border-radius: 10px;
+                padding: 20px;
+              }
+              .head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+              }
+              h2 {
+                font-size: 1.05rem;
+                margin: 0;
+              }
+              .toggle {
+                font: inherit;
+                font-size: 0.8rem;
+                font-weight: 600;
+                padding: 6px 12px;
+                border-radius: 6px;
+                border: 1px solid #cbd5e1;
+                background: #f8fafc;
+                color: #0f172a;
+                cursor: pointer;
+              }
+              .note {
+                margin: 8px 0 0;
+                font-size: 0.85rem;
+                color: #475569;
+              }
+            </style>
+            <section class="card" role="region" aria-label="Security approval panel">
+              <div class="head">
+                <h2>Release Approval Panel</h2>
+                <button type="button" class="toggle" id="toggle-btn" aria-expanded="true" aria-controls="panel-body">
+                  Collapse Details
+                </button>
+              </div>
+              <div id="panel-body">
+                <p class="note">Nested custom element with open Shadow DOM hosting interactive controls.</p>
+                <action-controls></action-controls>
+                <sealed-vault></sealed-vault>
+              </div>
+            </section>
+          `;
+
+          const toggle = this.shadowRoot.getElementById("toggle-btn");
+          const body = this.shadowRoot.getElementById("panel-body");
+          toggle.addEventListener("click", () => {
+            this.expanded = !this.expanded;
+            toggle.setAttribute("aria-expanded", String(this.expanded));
+            toggle.textContent = this.expanded ? "Collapse Details" : "Expand Details";
+            body.hidden = !this.expanded;
+          });
+        }
+      }
+
+      /**
+       * Level 1 (outermost): <app-shell> (OPEN Shadow DOM)
+       */
+      class AppShell extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" });
+        }
+
+        connectedCallback() {
+          this.shadowRoot.innerHTML = `
+            <style>
+              :host { display: block; }
+              .shell {
+                border: 1px solid #cbd5e1;
+                border-radius: 12px;
+                padding: 18px;
+                background: #f1f5f9;
+              }
+              .banner {
+                font-size: 0.8rem;
+                color: #334155;
+                margin-bottom: 12px;
+              }
+            </style>
+            <div class="shell" role="application" aria-label="Shadow DOM demo workspace">
+              <div class="banner" id="shell-log" aria-live="polite">
+                Outer app-shell ready · awaiting release decision
+              </div>
+              <security-panel></security-panel>
+            </div>
+          `;
+
+          const logEl = this.shadowRoot.getElementById("shell-log");
+          this.addEventListener("release-status-change", (event) => {
+            logEl.textContent = event.detail.approved
+              ? "Outer app-shell received composed event · Release APPROVED"
+              : "Outer app-shell received composed event · Release PENDING";
+          });
+        }
+      }
+
+      customElements.define("action-controls", ActionControls);
+      customElements.define("sealed-vault", SealedVault);
+      customElements.define("security-panel", SecurityPanel);
+      customElements.define("app-shell", AppShell);
+    </script>
+  </body>
+</html>

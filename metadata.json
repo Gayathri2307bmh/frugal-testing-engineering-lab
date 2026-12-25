@@ -1,0 +1,6 @@
+{
+  "name": "Frugal Testing Engineering Lab",
+  "description": "Interactive testbench and complete executable assignment suite for HTML5 Canvas WebSocket automation, HMAC-SHA512 API replay testing, and Shadow DOM accessibility tree testing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
